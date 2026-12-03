@@ -10,14 +10,14 @@ index 675a8fb..7a8aa6d 100644
 +# 构建产物（本地 gulp 输出，不入库；对应 release/ocs.user.js）
 +release/
 diff --git a/package.json b/package.json
-index a715d35..7cbf803 100644
+index a715d35..fe95add 100644
 --- a/package.json
 +++ b/package.json
 @@ -1,6 +1,6 @@
  {
  	"name": "ocsjs",
 -	"version": "5.2.1",
-+	"version": "5.2.1-cxstudy.15",
++	"version": "5.2.1-cxstudy.16",
  	"description": "ocs - online course script 在线网络课程辅助工具",
  	"types": "./lib/src/core/index.d.ts",
  	"main": "./lib/src/core/index.js",
@@ -1587,7 +1587,7 @@ index c9f9c7a..d5c03aa 100644
  					.map((m) => {
  						const url = window.location.href;
 diff --git a/packages/scripts/src/projects/common.ts b/packages/scripts/src/projects/common.ts
-index aadb3d9..60212fe 100644
+index aadb3d9..92bafdd 100644
 --- a/packages/scripts/src/projects/common.ts
 +++ b/packages/scripts/src/projects/common.ts
 @@ -1,4 +1,5 @@
@@ -1727,7 +1727,7 @@ index aadb3d9..60212fe 100644
  					defaultValue: [] as AnswererWrapper[]
  				},
  				/**
-@@ -215,576 +180,135 @@ export const CommonProject = Project.create({
+@@ -215,576 +180,146 @@ export const CommonProject = Project.create({
  					defaultValue: [] as string[]
  				},
  
@@ -1845,6 +1845,17 @@ index aadb3d9..60212fe 100644
 -								// 判断题库是否超过限制（10个），如果超过则提示
 -								if (awsResult.length > 10) {
 +					defaultValue: false
++				},
++				// 填充失败自动重试：答完发现页面实际没写入时，再写一次（最多 1 次）
++				cxRetryOnFail: {
++					label: '填充失败自动重试',
++					attrs: {
++						type: 'checkbox',
++						title:
++							'开启（默认）：填完后校验页面实际值，发现没写进去（例如富文本编辑器内容为空）就再写一次。\n' +
++							'关闭：不校验不重试，未填进去的题会被标记为「需手动作答」。'
++					},
++					defaultValue: true
 +				},
 +				// 深度推理：默认开启（作业/考试/要分数）；纯刷课时可关闭以提速
 +				cxDeepReasoning: {
@@ -2424,7 +2435,7 @@ index aadb3d9..60212fe 100644
  					tag: 'select',
  					defaultValue: 80 as WorkUploadType,
  					options: [
-@@ -824,30 +348,6 @@ export const CommonProject = Project.create({
+@@ -824,30 +359,6 @@ export const CommonProject = Project.create({
  							'当章节测试左上角并没有黄色任务点的时候依然进行答题（没有任务点说明此作业可能不计入总成绩，如果老师要求则可以开启）'
  					}
  				},
@@ -2455,7 +2466,7 @@ index aadb3d9..60212fe 100644
  				advancedSettings: {
  					...dropdownStyle,
  					defaultValue: false,
-@@ -857,7 +357,7 @@ export const CommonProject = Project.create({
+@@ -857,7 +368,7 @@ export const CommonProject = Project.create({
  				thread: {
  					showIf: 'common.settings.advancedSettings',
  					elementClassName: 'config-details',
@@ -2464,7 +2475,7 @@ index aadb3d9..60212fe 100644
  					attrs: {
  						type: 'number',
  						min: 1,
-@@ -875,16 +375,15 @@ export const CommonProject = Project.create({
+@@ -875,16 +386,15 @@ export const CommonProject = Project.create({
  					attrs: {
  						type: 'checkbox',
  						title:
@@ -2484,7 +2495,7 @@ index aadb3d9..60212fe 100644
  					attrs: {
  						type: 'number',
  						min: 10,
-@@ -897,7 +396,7 @@ export const CommonProject = Project.create({
+@@ -897,7 +407,7 @@ export const CommonProject = Project.create({
  				stopSecondWhenFinish: {
  					showIf: 'common.settings.advancedSettings',
  					elementClassName: 'config-details',
@@ -2493,7 +2504,7 @@ index aadb3d9..60212fe 100644
  					attrs: {
  						type: 'number',
  						min: 3,
-@@ -910,7 +409,7 @@ export const CommonProject = Project.create({
+@@ -910,7 +420,7 @@ export const CommonProject = Project.create({
  				period: {
  					showIf: 'common.settings.advancedSettings',
  					elementClassName: 'config-details',
@@ -2502,7 +2513,7 @@ index aadb3d9..60212fe 100644
  					attrs: {
  						type: 'number',
  						min: 1,
-@@ -973,6 +472,8 @@ export const CommonProject = Project.create({
+@@ -973,6 +483,8 @@ export const CommonProject = Project.create({
  					}
  				},
  				notification: {
@@ -2511,7 +2522,7 @@ index aadb3d9..60212fe 100644
  					separator: '其他设置',
  					label: '系统通知',
  					attrs: {
-@@ -996,7 +497,9 @@ export const CommonProject = Project.create({
+@@ -996,7 +508,9 @@ export const CommonProject = Project.create({
  					]
  				},
  				enableQuestionCaches: {
@@ -2522,7 +2533,7 @@ index aadb3d9..60212fe 100644
  					defaultValue: true,
  					attrs: { type: 'checkbox' },
  					suffixSlot: function () {
-@@ -1020,8 +523,15 @@ export const CommonProject = Project.create({
+@@ -1020,8 +534,15 @@ export const CommonProject = Project.create({
  						/**
  						 * 过滤掉被禁用的题库
  						 */
@@ -2540,7 +2551,7 @@ index aadb3d9..60212fe 100644
  						);
  
  						return workOptions;
-@@ -1092,9 +602,7 @@ export const CommonProject = Project.create({
+@@ -1092,9 +613,7 @@ export const CommonProject = Project.create({
  							content: h('div', [
  								'当前题库配置暂不支持图片、公式等题目处理',
  								h('br'),
@@ -2551,7 +2562,7 @@ index aadb3d9..60212fe 100644
  							]),
  							duration: 0,
  							onClose: () => {
-@@ -1121,14 +629,18 @@ export const CommonProject = Project.create({
+@@ -1121,14 +640,18 @@ export const CommonProject = Project.create({
  			namespace: 'common.work-results',
  			configs: {
  				notes: {
@@ -2572,7 +2583,7 @@ index aadb3d9..60212fe 100644
  				 * 动态答题器不会自动清空搜索结果，因此需要显示手动清空按钮
  				 */
  				dynamicResults: {
-@@ -1386,7 +898,10 @@ export const CommonProject = Project.create({
+@@ -1386,7 +909,10 @@ export const CommonProject = Project.create({
  									h(SearchInfosElement, {
  										infos: result.searchInfos,
  										question: result.question,
@@ -2584,7 +2595,7 @@ index aadb3d9..60212fe 100644
  									})
  								]);
  							} else {
-@@ -1429,115 +944,6 @@ export const CommonProject = Project.create({
+@@ -1429,115 +955,6 @@ export const CommonProject = Project.create({
  			'work-state-change': (state: 'done' | 'start' | 'stop' | 'close') => void;
  			'work-current-result-change': (cur: SimplifyWorkResult) => void;
  		}>(),
@@ -2700,7 +2711,7 @@ index aadb3d9..60212fe 100644
  		edgeMinimize: new Script({
  			name: '边缘最小化图标模式',
  			matches: [['所有页面', /.*/]],
-@@ -1604,112 +1010,6 @@ function insertCopyableStyle() {
+@@ -1604,112 +1021,6 @@ function insertCopyableStyle() {
  	document.head.append(style);
  }
  
@@ -2813,7 +2824,7 @@ index aadb3d9..60212fe 100644
  
  /** 按题型区分"答案无法作答"的提示文案 */
  const typeMismatchTexts: Record<string, string> = {
-@@ -1725,22 +1025,12 @@ function createSearchResultAlertElement(result: SimplifyWorkResult) {
+@@ -1725,22 +1036,12 @@ function createSearchResultAlertElement(result: SimplifyWorkResult) {
  	if (result.requested === false && result.resolved === false) {
  		info = h('div', { className: 'result-info unresolved' }, '等待搜索中... 🔍');
  	} else if (err) {
@@ -2838,7 +2849,7 @@ index aadb3d9..60212fe 100644
  		info = h('div', { className: 'result-info no-answer' }, '❌ 题库没搜索到答案');
  	} else {
 diff --git a/packages/scripts/src/projects/cx.ts b/packages/scripts/src/projects/cx.ts
-index da82b2b..45fbbf8 100644
+index da82b2b..5108e25 100644
 --- a/packages/scripts/src/projects/cx.ts
 +++ b/packages/scripts/src/projects/cx.ts
 @@ -9,13 +9,23 @@ import {
@@ -2861,7 +2872,7 @@ index da82b2b..45fbbf8 100644
 -import { workNotes, volume, playbackRate, dropdownStyle } from '../utils/configs';
 +import { workNotes, volume, dropdownStyle } from '../utils/configs';
 +import { hasModelConfigured } from '../utils/cx-model';
-+import { filterUEditorSyncTextareas, writeRichTextAnswer } from '../utils/cx-rich-text';;
++import { filterUEditorSyncTextareas, writeRichTextAnswer, verifyFilled } from '../utils/cx-rich-text';;
 +
 +/** 选项元素过滤与答题框写入的实现在 utils/cx-rich-text.ts（便于单测） */
  import {
@@ -3810,17 +3821,71 @@ index da82b2b..45fbbf8 100644
  							if (option?.parentElement?.parentElement) {
  								/** 如果存在保存按钮则点击 */
  								$el('[onclick*=saveQuestion]', option.parentElement.parentElement)?.click();
-@@ -2131,47 +2270,52 @@ const JobRunner = {
+@@ -2131,47 +2270,106 @@ const JobRunner = {
  					simplifyWorkResult(curr, chapterTestTaskQuestionTitleText, index)
  				);
  
 -				// 没有完成时随机作答
+-				if (curr.result?.finish === false && curr.resolved === true) {
+-					const options = curr.ctx?.elements?.options || [];
++				// ── 填充失败闭环（.16）：finish 但页面没落地 → 重填一次，仍失败就标出来 ──
++				// 典型场景：模型返回了答案、resolve 也通过，但 UEditor 内容仍为空（真实测验 Q35）。
++				if (curr.result?.finish !== false) {
++					const optEls = (curr.ctx?.elements?.options || []).filter(Boolean) as HTMLElement[];
++					const typeEl = curr.ctx?.elements?.type?.[0] as HTMLInputElement | undefined;
++					const qKind = getQuestionType(typeEl ? parseInt(typeEl.value) : NaN);
++					const anyResult = curr.result as any;
++					const answerList: string[] = anyResult?.answers
++						? anyResult.answers
++						: anyResult?.option
++						? [anyResult.option]
++						: [];
++					if (optEls.length && answerList.length) {
++						const failed: number[] = [];
++						optEls.forEach((opt, i) => {
++							const expected = String(answerList[Math.min(i, answerList.length - 1)] ?? '');
++							if (!verifyFilled(qKind, opt, expected)) failed.push(i);
++						});
++						if (failed.length) {
++							if ((CommonProject.scripts.settings.cfg as any).cxRetryOnFail === false) {
++								$console.warn(
++									'[CXStudy] 第 ' + (index + 1) + ' 题填充未生效（' + failed.length + '/' + optEls.length + '）→ 已关闭自动重试，标记为需手动作答。'
++								);
++								(curr as any).cxFillFailed = true;
++							} else {
++								$console.warn(
++									'[CXStudy] 第 ' + (index + 1) + ' 题填充未生效（' + failed.length + '/' + optEls.length + '）→ 重试一次。'
++								);
++								for (const i of failed) {
++									const expected = String(answerList[Math.min(i, answerList.length - 1)] ?? '');
++									const opt = optEls[i];
++									if (qKind === 'completion') {
++										writeRichTextAnswer(opt, expected);
++									} else {
++										// 选择题类：再点一次（站点自己写入隐藏域）
++										opt.click();
++									}
++									await $.sleep(200);
++								}
++								// 重试后再验一次，仍失败则不谎报
++								const stillFailed = failed.filter((i) =>
++									!verifyFilled(qKind, optEls[i], String(answerList[Math.min(i, answerList.length - 1)] ?? ''))
++								);
++								if (stillFailed.length) {
++									$console.warn(
++										'[CXStudy] 第 ' + (index + 1) + ' 题重试后仍未写入（' + stillFailed.length + ' 个空）→ 标记为需手动作答。'
++									);
++									(curr as any).cxFillFailed = true;
++								}
++							}
++						}
++					}
++				}
+ 
 +				// 模型未给出可用答案时的兜底：按上游方式随机作答。
 +				// 目的是避免「存在未作答题目」导致整份测验无法提交；代价是该题基本必然判错，
 +				// 因此可用 cxRandomFallback 关闭（关闭后跳过该题）。
- 				if (curr.result?.finish === false && curr.resolved === true) {
--					const options = curr.ctx?.elements?.options || [];
--
++				if (curr.result?.finish === false && curr.resolved === true) {
 +					const options = (curr.ctx?.elements?.options || []).filter(Boolean) as HTMLElement[];
  					const typeInput = curr.ctx?.elements?.type[0] as HTMLInputElement | undefined;
 -					const type = typeInput ? getQuestionType(parseInt(typeInput.value)) : undefined;
@@ -3898,7 +3963,7 @@ index da82b2b..45fbbf8 100644
  					}
  				}
  			},
-@@ -2232,6 +2376,26 @@ const JobRunner = {
+@@ -2232,6 +2430,26 @@ const JobRunner = {
  					// @ts-ignore 提交
  					frameWindow.btnBlueSubmit();
  
@@ -3925,7 +3990,7 @@ index da82b2b..45fbbf8 100644
  					await $.sleep(3000);
  					/** 确定按钮 */
  					// @ts-ignore 确定
-@@ -2351,6 +2515,56 @@ async function readerAndFillHandle(searchInfos: SearchInformation[], list: HTMLE
+@@ -2351,6 +2569,56 @@ async function readerAndFillHandle(searchInfos: SearchInformation[], list: HTMLE
  	return { finish: false };
  }
  
@@ -12229,10 +12294,10 @@ index 0000000..db3c092
 +}
 diff --git a/packages/scripts/src/utils/cx-rich-text.ts b/packages/scripts/src/utils/cx-rich-text.ts
 new file mode 100644
-index 0000000..ac77ca1
+index 0000000..de7da4b
 --- /dev/null
 +++ b/packages/scripts/src/utils/cx-rich-text.ts
-@@ -0,0 +1,119 @@
+@@ -0,0 +1,248 @@
 +/**
 + * SPDX-FileCopyrightText: 2026 Zefyro-N
 + * SPDX-License-Identifier: MIT
@@ -12351,6 +12416,135 @@ index 0000000..ac77ca1
 +	}
 +
 +	return false;
++}
++
++/** 页面上一个答题框的「实际填充状态」 */
++export interface AnswerState {
++	/** 隐藏答案域的值（`input#answer<qid>`；无该域时为 null） */
++	hidden: string | null;
++	/** 富文本编辑器内容（去 HTML 标签后的纯文本） */
++	editorText: string | null;
++	/** 普通 textarea 的值 */
++	textareaValue: string | null;
++	/** 至少找到一个可读取答案的载体 */
++	readable: boolean;
++}
++
++/** 从元素宿主里找题目根（`.TiMu` / `.questionLi`） */
++function questionRootOf(el: HTMLElement): HTMLElement | null {
++	return (el.closest('.TiMu, .questionLi') as HTMLElement | null) ?? null;
++}
++
++/** 去标签 + 压缩空白，用于比较“写进去的文本是否等于期望答案” */
++export function normalizeAnswerText(input: string | null | undefined): string {
++	return String(input ?? '')
++		.replace(/<[^>]*>/g, '')
++		.replace(/&nbsp;/g, ' ')
++		.replace(/\s+/g, '')
++		.trim();
++}
++
++/**
++ * 读取本题的实际填充状态。
++ *
++ * 优先用题目根里的隐藏答案域（选择/判断由站点写入）；
++ * 填空走 UEditor 实例内容；再退到 textarea。
++ */
++export function readAnswerState(option: HTMLElement | null | undefined): AnswerState {
++	const empty: AnswerState = { hidden: null, editorText: null, textareaValue: null, readable: false };
++	if (!option) return empty;
++	const root = questionRootOf(option);
++
++	// 1) 隐藏答案域
++	let hidden: string | null = null;
++	try {
++		const input =
++			(root?.querySelector('input[id^="answer"]:not([id^="answertype"])') as HTMLInputElement | null) ??
++			(option.querySelector('input[id^="answer"]:not([id^="answertype"])') as HTMLInputElement | null);
++		hidden = input ? input.value : null;
++	} catch (e) {
++		hidden = null;
++	}
++
++	// 2) UEditor 内容
++	let editorText: string | null = null;
++	try {
++		const win = option.ownerDocument?.defaultView as any;
++		const insts = win?.UE?.instants as Record<string, any> | undefined;
++		if (insts) {
++			const box = option.querySelector('[id^="edui"]') as HTMLElement | null;
++			for (const key of Object.keys(insts)) {
++				const inst = insts[key];
++				const container = inst?.container as HTMLElement | undefined;
++				if (!container) continue;
++				const mine = option.contains(container) || (!!box?.id && container.id === box.id);
++				if (mine && typeof inst.getContent === 'function') {
++					editorText = String(inst.getContent() ?? '');
++					break;
++				}
++			}
++		}
++	} catch (e) {
++		editorText = null;
++	}
++
++	// 3) textarea
++	let textareaValue: string | null = null;
++	try {
++		const ta = option.querySelector('textarea') as HTMLTextAreaElement | null;
++		textareaValue = ta ? ta.value : null;
++	} catch (e) {
++		textareaValue = null;
++	}
++
++	const readable =
++		(hidden !== null && hidden !== '') ||
++		(!!normalizeAnswerText(editorText)) ||
++		!!normalizeAnswerText(textareaValue);
++
++	return { hidden, editorText, textareaValue, readable };
++}
++
++/**
++ * 校验答案是否真的填进去了（`.16` 新增）。
++ *
++ * 典型失败场景（真实测验 Q35）：模型返回了答案、`resolveCompletion` 也通过了，
++ * 但 UEditor 内容仍为空 —— 不校验就会当作已完成，最后交出一份空白卷。
++ *
++ * @param type     `getQuestionType()` 的结果
++ * @param option   本次写入的目标元素
++ * @param expected 期望写入的答案文本
++ */
++export function verifyFilled(
++	type: string | undefined,
++	option: HTMLElement | null | undefined,
++	expected: string
++): boolean {
++	const want = normalizeAnswerText(expected);
++	if (!want) return true; // 没有期望值可校验，不算失败
++	const state = readAnswerState(option);
++
++	if (type === 'single' || type === 'multiple' || type === 'judgement') {
++		// 选择题类：站点会写隐藏域（字母或 true/false）
++		if (state.hidden === null) return state.readable; // 无隐藏域时退化为“有任何内容即通过”
++		const got = normalizeAnswerText(state.hidden).toUpperCase();
++		// 期望是字母时要求包含；判断题/布尔值只要求非空
++		if (/^[A-J]+$/.test(want.toUpperCase())) {
++			return got.length > 0 && [...want.toUpperCase()].every((ch) => got.includes(ch));
++		}
++		return got.length > 0;
++	}
++
++	// 填空/主观：比较编辑器或 textarea 内容
++	const gotText = normalizeAnswerText(state.editorText || state.textareaValue || '');
++	if (!gotText) return false;
++	// 多空时 expected 可能是「a；b」，按分隔符拆开逐个检查
++	const parts = want.split(/[；;|\n]/).filter(Boolean);
++	if (parts.length > 1) {
++		return parts.every((p) => gotText.includes(p));
++	}
++	// 单空：期望较长时用包含（避免因为多了标点而判失败），极短时用完全相等
++	return want.length >= 4 ? gotText.includes(want) : gotText === want;
 +}
 diff --git a/packages/scripts/src/utils/cx-screenshot-decision.ts b/packages/scripts/src/utils/cx-screenshot-decision.ts
 new file mode 100644
@@ -13591,7 +13785,7 @@ index b466bc5..ffbb551 100644
  # 排除 pnpm minimumReleaseAge 供应链检查，避免 CI 安装依赖被拦截
  minimumReleaseAgeExclude:
 diff --git a/scripts/build-core.js b/scripts/build-core.js
-index 2d2f0e9..2c4f745 100644
+index 2d2f0e9..3cec677 100644
 --- a/scripts/build-core.js
 +++ b/scripts/build-core.js
 @@ -6,7 +6,7 @@ const util = require('util');
@@ -13689,7 +13883,7 @@ index 2d2f0e9..2c4f745 100644
 +				name: 'CXStudy 超星助手',
 +				// 版本号显式写出：package.json 的 version 在本构建流程里没有生效（产物仍是旧版本号），
 +				// 而版本号决定油猴能否识别更新，必须准确。发版时递增此处与 package.json。
-+				version: '5.2.1-cxstudy.15',
++				version: '5.2.1-cxstudy.16',
 +				description:
 +					'超星学习通专用助手：以真实速率推进视频/音频/文档任务点，章节测验自动作答（支持图片题）。' +
 +					'基于 MIT 协议的 OCS 网课助手（https://github.com/ocsjs/ocsjs）衍生，仅保留超星学习通平台。',
@@ -14407,10 +14601,10 @@ index 0000000..f398265
 +}
 diff --git a/tests/cx-rich-text.test.ts b/tests/cx-rich-text.test.ts
 new file mode 100644
-index 0000000..a404046
+index 0000000..7639334
 --- /dev/null
 +++ b/tests/cx-rich-text.test.ts
-@@ -0,0 +1,169 @@
+@@ -0,0 +1,263 @@
 +/**
 + * SPDX-FileCopyrightText: 2026 Zefyro-N
 + * SPDX-License-Identifier: MIT
@@ -14422,7 +14616,7 @@ index 0000000..a404046
 + *   Q1 3 空 → 选择器匹配 6 个元素 → resolveCompletion 段落数不匹配 → 模型答对也被丢弃。
 + * 且提交读的是 UEditor 实例内容，直接改 iframe body 不会同步。
 + */
-+import { filterUEditorSyncTextareas, writeRichTextAnswer } from '../packages/scripts/src/utils/cx-rich-text';
++import { filterUEditorSyncTextareas, writeRichTextAnswer, verifyFilled, readAnswerState, normalizeAnswerText } from '../packages/scripts/src/utils/cx-rich-text';
 +
 +let pass = 0;
 +let fail = 0;
@@ -14576,6 +14770,100 @@ index 0000000..a404046
 +	const div = document.createElement('div');
 +	div.className = 'answerBg';
 +	ok('无可写容器的普通选项 → false', writeRichTextAnswer(div, 'x') === false);
++}
++
++console.log('\n[verifyFilled：填充校验（.16 闭环）]');
++
++{
++	// 选择题：站点写隐藏域 input#answer<qid>
++	const q = document.createElement('div');
++	q.className = 'TiMu';
++	const input = document.createElement('input');
++	input.id = 'answer405883537';
++	q.appendChild(input);
++	const opt = document.createElement('a');
++	opt.className = 'fl after';
++	opt.textContent = 'B';
++	q.appendChild(opt);
++	document.body.appendChild(q);
++
++	ok('未作答时校验失败', verifyFilled('multiple', opt, 'B') === false);
++	input.value = 'AB';
++	ok('答案含期望字母 → 通过', verifyFilled('multiple', opt, 'A,B') === true);
++	ok('答案不含期望字母 → 失败', verifyFilled('multiple', opt, 'C') === false);
++	input.value = '';
++	ok('选择题未写入 → 失败', verifyFilled('single', opt, 'B') === false);
++}
++
++{
++	// 判断题：站点写 true/false，只要求非空
++	const q = document.createElement('div');
++	q.className = 'TiMu';
++	const input = document.createElement('input');
++	input.id = 'answer123';
++	q.appendChild(input);
++	const opt = document.createElement('a');
++	opt.className = 'fl after';
++	q.appendChild(opt);
++	document.body.appendChild(q);
++	ok('判断题未作答 → 失败', verifyFilled('judgement', opt, '正确') === false);
++	input.value = 'true';
++	ok('判断题有值 → 通过', verifyFilled('judgement', opt, '正确') === true);
++}
++
++{
++	// 填空：UEditor 内容
++	const q = document.createElement('div');
++	q.className = 'TiMu';
++	const div = document.createElement('div');
++	div.className = 'textDIV';
++	const box = document.createElement('div');
++	box.id = 'edui7';
++	div.appendChild(box);
++	q.appendChild(div);
++	document.body.appendChild(q);
++
++	let content = '';
++	(window as any).UE = {
++		instants: {
++			ueditorInstant0: {
++				container: box,
++				setContent: (t: string) => {
++					content = t;
++				},
++				sync() {},
++				getContent: () => (content ? '<p>' + content + '</p>' : '')
++			}
++		}
++	};
++
++	ok('填空未写入 → 失败', verifyFilled('completion', div, 'iostream') === false);
++	content = 'iostream';
++	ok('填空写入后 → 通过', verifyFilled('completion', div, 'iostream') === true);
++	content = 'std';
++	ok('填空内容不符 → 失败', verifyFilled('completion', div, 'iostream') === false);
++
++	// 多空：期望是「a；b」
++	content = 'cin；cout';
++	ok('多空全部写入 → 通过', verifyFilled('completion', div, 'cin；cout') === true);
++	content = 'cin；';
++	ok('多空只写了一半 → 失败', verifyFilled('completion', div, 'cin；cout') === false);
++
++	// 真实 Q35 形态：两个编辑器都空
++	content = '';
++	ok('readAnswerState 能读出空状态', (() => {
++		const st = readAnswerState(div);
++		return st.readable === false && st.editorText === '';
++	})());
++
++	delete (window as any).UE;
++}
++
++{
++	ok('normalizeAnswerText 去标签', normalizeAnswerText('<p>a<br>b</p>') === 'ab');
++	ok('normalizeAnswerText 处理 &nbsp;', normalizeAnswerText('a&nbsp;b') === 'ab');
++	ok('期望为空时不算失败', verifyFilled('completion', null, '') === true);
++	ok('无元素时不报错', verifyFilled('completion', null, 'x') === false);
 +}
 +
 +console.log('\n' + (fail === 0 ? '✅ ' : '❌ ') + `${pass} 通过   ❌ ${fail} 失败   共 ${pass + fail} 项\n`);
