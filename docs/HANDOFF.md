@@ -165,7 +165,34 @@ node tools/math-bench.mjs --garble-options --only A,V2
 
 ## 8. 待办（按优先级，从这里继续）
 
-### P0 · 选项字母映射错位（**2026-11-11 已实测确证，最优先**）
+### P0 · 答题失败闭环：验证 → 截图 → 重问 → 重填（2026-11 用户提出）
+
+**问题**：现在只有「答题前」的截图启发式（`.10` 的 `decideScreenshot`），
+「答题后没真正填进去」这条路没有处理 —— 典型例：某测验 Q35（多空填空，
+`div.blankItemDiv` + `span.tiankong` 布局，且**没有 `input#answer<qid>` 隐藏域**），
+模型返回了答案但 UEditor 内容仍为空，脚本当作已完成继续跑。
+
+**设计（每道题最多重试 1 次，避免循环与 token 消耗）**：
+
+1. **填充后验证**（`verifyFilled(type, option, expected)`，纯函数可单测）
+   - `single/multiple`：读 `input#answer<qid>.value`，非空即成功；期望字母应包含在其中
+   - `judgement`：同上，站点写 `true`/`false`
+   - `completion`：读 UEditor `getContent()`（或隐藏 textarea.value），去标签后与期望答案比较
+   - 无 `input#answer<qid>` 的题目：退化为只看编辑器内容
+2. **失败则截图重问**：用现有 `captureElementAsDataUrl(ctx.root)` 截**整题**，
+   连同一条「修复提示」（`这是题目实际渲染截图，请按截图重新作答；多空题请按 第N空：答案 逐行输出`）
+   再请求一次模型，拿回结果后**重新解析 + 重新填充**
+3. **仍然失败**：不谎报，标为需手动作答（橙色标签），不再尝试
+
+**实现位置**
+- 验证：`utils/cx-rich-text.ts` 新增 `readAnswerState()` + `verifyFilled()`
+- 重试：`cx.ts` 的 `onResultsUpdate`（已有 `finish===false` 分支，扩为「finish 但未落地」也触发）
+- 开关：复用 `cxScreenshot`（整题截图）+ 新增 `cxRetryOnFail`（默认开，最多 1 次）
+
+**测试要求**：伪造题面（有/无 `input#answer`、单选/多选/填空）逐类断言 `verifyFilled` 结果；
+重试上限与“不谎报”的负向用例。
+
+### P0（历史） · 选项字母映射错位
 
 > 现状：证据已到手，但**下一步需要已登录的页面**。
 > 重新打开作业页时若返回 **403**，说明会话断了 —— 必须让用户**自己从课程页点进去**，
